@@ -33,7 +33,8 @@ from pathlib import Path
 # ============================================================
 
 USERNAME = os.environ.get("GITHUB_USERNAME", "joaomendes21")
-TOKEN = os.environ.get("GITHUB_TOKEN", "")
+TOKEN = os.environ.get("GH_STATS_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
+PRIVATE_TOKEN = os.environ.get("GH_STATS_TOKEN", "")
 OUTPUT = Path("images/github-analytics.svg")
 
 ACTIVITY_DAYS = 90
@@ -104,16 +105,20 @@ def get_repositories():
     """
     Busca os repositórios pertencentes ao usuário.
 
-    Com token pessoal, /user/repos permite consultar repositórios
-    privados aos quais o token recebeu acesso. Sem ele, o fallback
-    consulta apenas os repositórios públicos do perfil.
+    Só usa /user/repos quando GH_STATS_TOKEN (token pessoal) foi
+    configurado. O GITHUB_TOKEN automático do Actions é limitado ao
+    repositório atual e não deve ser confundido com um token pessoal.
+
+    Sem GH_STATS_TOKEN, usa o endpoint público do perfil, como fazia
+    a versão anterior do painel. Assim, a atualização pública funciona
+    sem exigir a criação de um novo segredo.
     """
 
     repositories = []
     page = 1
 
     while True:
-        if TOKEN:
+        if PRIVATE_TOKEN:
             path = (
                 f"/user/repos?affiliation=owner"
                 f"&per_page=100&page={page}&sort=updated"
@@ -498,10 +503,11 @@ def main():
 
     print("Iniciando GitHub Analytics 2.0...")
 
-    if not TOKEN:
+    if not PRIVATE_TOKEN:
         print(
-            "ATENÇÃO: GITHUB_TOKEN não definido. "
-            "Somente repositórios públicos serão consultados."
+            "INFO: GH_STATS_TOKEN não configurado. "
+            "O painel será gerado com os repositórios públicos, "
+            "sem impedir a atualização."
         )
 
     # 1. Informações básicas do perfil.
