@@ -2,13 +2,21 @@
 
 # João Mendes
 
-### 💻 Desenvolvedor Full Stack · Tecnologia & Design
+### 💻 Desenvolvedor Full Stack | Tecnologia & Design
 
 **Construindo soluções, explorando ideias e evoluindo através da tecnologia.**
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Conectar-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/jo%C3%A3o-vitor-mendes-684a031a4/)
-[![Instagram](https://img.shields.io/badge/Instagram-Seguir-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/joaozinhomendes_/)
-[![Gmail](https://img.shields.io/badge/Gmail-Contato-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:mjoao4941@gmail.com)
+<br/>
+
+<a href="https://www.linkedin.com/in/jo%C3%A3o-vitor-mendes-684a031a4/">
+  <img src="https://img.shields.io/badge/LinkedIn-Conectar-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" />
+</a>
+<a href="https://www.instagram.com/joaozinhomendes_/">
+  <img src="https://img.shields.io/badge/Instagram-Seguir-E4405F?style=for-the-badge&logo=instagram&logoColor=white" />
+</a>
+<a href="mailto:mjoao4941@gmail.com">
+  <img src="https://img.shields.io/badge/Gmail-Contato-EA4335?style=for-the-badge&logo=gmail&logoColor=white" />
+</a>
 
 </div>
 
@@ -16,54 +24,76 @@
 
 ## 👨‍💻 Sobre mim
 
-Sou estudante de **Análise e Desenvolvimento de Sistemas na Unicesumar**, interessado em desenvolvimento de software, tecnologia e design.
+Olá! Sou estudante de **Análise e Desenvolvimento de Sistemas na Unicesumar**, apaixonado por tecnologia, desenvolvimento de software e design.
 
-Gosto de transformar ideias em aplicações úteis, com atenção tanto à experiência de quem utiliza o sistema quanto à organização e manutenção do código. Tenho explorado o desenvolvimento Front-End e Back-End e procuro evoluir continuamente por meio de estudos e projetos práticos.
+Gosto de transformar ideias em aplicações úteis, com atenção à experiência do usuário, organização do código e qualidade das soluções desenvolvidas.
+
+Tenho interesse em explorar diferentes áreas da programação, especialmente Front-End, Back-End e UI/UX Design. Busco constantemente novos conhecimentos para evoluir profissionalmente e desenvolver projetos cada vez melhores.
+
+**Um pouco sobre minha jornada:**
 
 - 🎓 Análise e Desenvolvimento de Sistemas — Unicesumar.
 - 💻 Desenvolvimento de aplicações e sistemas.
 - 🎨 Interesse em UI/UX e experiência do usuário.
-- 📚 Aprendizado contínuo e desenvolvimento de projetos próprios.
+- 🚀 Desenvolvimento de projetos próprios.
+- 📚 Aprendizado contínuo e evolução profissional.
 
-## 🧰 Tecnologias e ferramentas
+---
+
+## 🛠️ Tecnologias & Ferramentas
 
 <div align="center">
 
-<img src="https://skillicons.dev/icons?i=html,css,js,react,ts,python,bootstrap,git,github,vscode&perline=5" alt="HTML, CSS, JavaScript, React, TypeScript, Python, Bootstrap, Git, GitHub e VS Code" />
+### Linguagens e desenvolvimento
+
+<img src="https://skillicons.dev/icons?i=html,css,js,ts,react,python,bootstrap" />
+
+<br/><br/>
+
+### Ferramentas e ambiente
+
+<img src="https://skillicons.dev/icons?i=git,github,vscode" />
 
 </div>
 
-## 🚀 Projeto em destaque
-
-### StockTag — Sistema de gestão e rastreamento logístico
-
-**Em desenvolvimento**
-
-O StockTag é um projeto voltado à otimização de processos de recebimento, expedição e inventário. A proposta é facilitar a identificação e o acompanhamento de unidades logísticas, utilizando recursos como **QR Code** e **NFC**.
-
-**Stack do projeto:** React Native · Expo · TypeScript
+---
 
 ## 📊 GitHub Analytics
 
 <div align="center">
 
-<img width="49%" src="./profile/stats.svg" alt="Estatísticas do GitHub de João Mendes" />
-<img width="49%" src="./profile/top-langs.svg" alt="Linguagens mais utilizadas por João Mendes" />
+<img src="./images/userstats.svg" width="100%" alt="Estatísticas do GitHub de João Mendes" />
 
 </div>
 
 <p align="center">
-  <sub>Estatísticas atualizadas automaticamente pelo GitHub Actions.</sub>
+  <sub>Estatísticas geradas e atualizadas automaticamente pelo GitHub Actions.</sub>
 </p>
 
 ---
 
+## 🌐 Vamos nos conectar?
+
 <div align="center">
 
-### Vamos trocar ideias?
+<a href="https://www.linkedin.com/in/jo%C3%A3o-vitor-mendes-684a031a4/">
+  <img src="https://img.shields.io/badge/LinkedIn-João_Mendes-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" />
+</a>
 
-Aberto a conexões, aprendizado e oportunidades na área de tecnologia.
+<a href="https://www.instagram.com/joaozinhomendes_/">
+  <img src="https://img.shields.io/badge/Instagram-joaozinhomendes_-E4405F?style=for-the-badge&logo=instagram&logoColor=white" />
+</a>
+
+<a href="mailto:mjoao4941@gmail.com">
+  <img src="https://img.shields.io/badge/Email-Entre_em_contato-EA4335?style=for-the-badge&logo=gmail&logoColor=white" />
+</a>
+
+<br/><br/>
 
 **"Grandes soluções começam com boas ideias e vontade de aprender."**
+
+<br/>
+
+⭐ Obrigado pela visita!
 
 </div>
