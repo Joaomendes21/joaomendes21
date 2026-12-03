@@ -40,7 +40,7 @@ Gosto de transformar ideias em aplicações úteis, com atenção à experiênci
 
 ### Desenvolvimento
 
-<img src="https://skillicons.dev/icons?i=html,css,js,ts,python,react,bootstrap&perline=4" alt="HTML, CSS, JavaScript, TypeScript, Python, React e Bootstrap" />
+<img src="https://skillicons.dev/icons?i=html,css,js,ts,python,react,bootstrap,angular&perline=4" alt="HTML, CSS, JavaScript, TypeScript, Python, React, Bootstrap e Angular" />
 
 <p align="center">
   <img src="https://img.shields.io/badge/Expo-000020?style=flat-square&logo=expo&logoColor=white" alt="Expo" />
