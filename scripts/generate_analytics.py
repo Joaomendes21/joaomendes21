@@ -1,18 +1,17 @@
-
 #!/usr/bin/env python3
 """
-GitHub Analytics - João Mendes
+GitHub Analytics 2.0 - João Mendes
 
-Gera um painel SVG personalizado usando a API pública do GitHub.
+Gera um painel SVG com estatísticas do GitHub:
+- Repositórios públicos e privados autorizados pelo token.
+- Estrelas, commits totais e commits dos últimos 90 dias.
+- Dias ativos e projetos com atividade recente.
+- Linguagens mais utilizadas.
+- Classificação de atividade: C, B, A, A+, S, SS ou SSS.
 
-Características:
-- Cards individuais de estatísticas.
-- Linguagens com barras horizontais.
-- Identidade visual Premium Dark + Blue.
-- Atualização automática pelo GitHub Actions.
-- Código organizado e comentado para facilitar manutenção.
-
-Não utiliza bibliotecas externas.
+Código dividido em funções pequenas e comentadas para facilitar
+a leitura, a manutenção e futuras melhorias.
+Dependências: somente a biblioteca padrão do Python.
 """
 
 from __future__ import annotations
@@ -20,10 +19,11 @@ from __future__ import annotations
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
@@ -32,14 +32,12 @@ from pathlib import Path
 # CONFIGURAÇÕES GERAIS
 # ============================================================
 
-USERNAME = os.environ.get(
-    "GITHUB_USERNAME",
-    "joaomendes21"
-)
-
+USERNAME = os.environ.get("GITHUB_USERNAME", "joaomendes21")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
-
 OUTPUT = Path("images/github-analytics.svg")
+
+ACTIVITY_DAYS = 90
+MAX_COMMIT_PAGES_PER_REPO = 100  # Até 10.000 commits por repositório.
 
 
 # ============================================================
@@ -49,12 +47,11 @@ OUTPUT = Path("images/github-analytics.svg")
 BG = "#0D1117"
 CARD = "#111C2D"
 BORDER = "#233B5D"
-
 BLUE = "#58A6FF"
 BLUE_LIGHT = "#79C0FF"
-
 TEXT = "#E6EDF3"
 MUTED = "#8B9BB4"
+GREEN = "#3FB950"
 
 LANG_COLORS = {
     "JavaScript": "#F1E05A",
@@ -79,37 +76,24 @@ LANG_COLORS = {
 # ============================================================
 
 def api(path: str):
-    """
-    Consulta um endpoint da API do GitHub.
-
-    O token é fornecido pelo GitHub Actions.
-    Não coloque tokens diretamente neste código.
-    """
+    """Consulta a API REST do GitHub e converte a resposta JSON."""
 
     url = "https://api.github.com" + path
-
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "joaomendes21-github-analytics",
     }
 
+    # O token vem dos Secrets do GitHub Actions.
+    # Nunca coloque credenciais diretamente neste arquivo.
     if TOKEN:
         headers["Authorization"] = f"Bearer {TOKEN}"
 
-    request = urllib.request.Request(
-        url,
-        headers=headers
-    )
+    request = urllib.request.Request(url, headers=headers)
 
-    with urllib.request.urlopen(
-        request,
-        timeout=30
-    ) as response:
-
-        return json.loads(
-            response.read().decode("utf-8")
-        )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.loads(response.read().decode("utf-8"))
 
 
 # ============================================================
@@ -120,25 +104,37 @@ def get_repositories():
     """
     Busca os repositórios pertencentes ao usuário.
 
-    A paginação permite consultar até 1.000 repositórios.
+    Com token pessoal, /user/repos permite consultar repositórios
+    privados aos quais o token recebeu acesso. Sem ele, o fallback
+    consulta apenas os repositórios públicos do perfil.
     """
 
     repositories = []
-
     page = 1
 
-    while page <= 10:
+    while True:
+        if TOKEN:
+            path = (
+                f"/user/repos?affiliation=owner"
+                f"&per_page=100&page={page}&sort=updated"
+            )
+        else:
+            path = (
+                f"/users/{USERNAME}/repos?type=owner"
+                f"&per_page=100&page={page}&sort=updated"
+            )
 
-        batch = api(
-            f"/users/{USERNAME}/repos"
-            f"?type=owner&per_page=100"
-            f"&sort=updated&page={page}"
-        )
+        batch = api(path)
 
         if not batch:
             break
 
-        repositories.extend(batch)
+        # /user/repos pode listar repositórios de outras afiliações.
+        # Mantemos apenas os que pertencem ao próprio usuário.
+        for repo in batch:
+            owner = repo.get("owner", {}).get("login", "").lower()
+            if owner == USERNAME.lower():
+                repositories.append(repo)
 
         if len(batch) < 100:
             break
@@ -149,484 +145,345 @@ def get_repositories():
 
 
 # ============================================================
-# ELEMENTOS SVG
+# COMMITS E ATIVIDADE
 # ============================================================
 
-def svg_text(
-    x,
-    y,
-    value,
-    size=16,
-    color=TEXT,
-    weight=400,
-    anchor="start"
-):
+def parse_commit_date(commit):
+    """Lê a data do autor do commit, tratando valores ausentes."""
+
+    raw_date = (
+        commit.get("commit", {})
+        .get("author", {})
+        .get("date")
+    )
+
+    if not raw_date:
+        return None
+
+    try:
+        return datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def get_commit_statistics(repositories):
     """
-    Cria um elemento de texto SVG.
+    Conta commits associados ao usuário nos repositórios próprios.
+
+    Também mede, nos últimos 90 dias:
+    - Quantidade de commits recentes.
+    - Dias diferentes com pelo menos um commit.
+    - Quantidade de repositórios com atividade.
+
+    O filtro author do GitHub depende da associação do e-mail do
+    commit à conta. Commits sem essa associação podem não aparecer.
     """
 
+    activity_start = datetime.now(timezone.utc) - timedelta(days=ACTIVITY_DAYS)
+
+    total_commits = 0
+    recent_commits = 0
+    active_days = set()
+    active_repositories = 0
+
+    for repo in repositories:
+        full_name = repo.get("full_name")
+        if not full_name:
+            continue
+
+        repo_recent = 0
+        page = 1
+
+        while page <= MAX_COMMIT_PAGES_PER_REPO:
+            query = urllib.parse.urlencode({
+                "author": USERNAME,
+                "per_page": 100,
+                "page": page,
+            })
+
+            try:
+                commits = api(f"/repos/{full_name}/commits?{query}")
+            except urllib.error.HTTPError as error:
+                # Repositórios vazios podem retornar HTTP 409.
+                # Uma falha isolada não deve interromper o painel.
+                print(
+                    f"Aviso: falha ao consultar {full_name}: "
+                    f"HTTP {error.code}"
+                )
+                break
+            except urllib.error.URLError as error:
+                print(f"Aviso: conexão indisponível em {full_name}: {error}")
+                break
+
+            if not commits:
+                break
+
+            total_commits += len(commits)
+
+            for item in commits:
+                commit_date = parse_commit_date(item)
+
+                if commit_date and commit_date >= activity_start:
+                    recent_commits += 1
+                    repo_recent += 1
+                    active_days.add(commit_date.date())
+
+            if len(commits) < 100:
+                break
+
+            page += 1
+
+        if repo_recent:
+            active_repositories += 1
+
+    return {
+        "total": total_commits,
+        "recent": recent_commits,
+        "active_days": len(active_days),
+        "active_repositories": active_repositories,
+    }
+
+
+# ============================================================
+# LINGUAGENS DE PROGRAMAÇÃO
+# ============================================================
+
+def get_language_totals(repositories):
+    """Soma bytes por linguagem e ignora repositórios derivados."""
+
+    totals = Counter()
+
+    for repo in repositories:
+        if repo.get("fork"):
+            continue
+
+        full_name = repo.get("full_name")
+        if not full_name:
+            continue
+
+        try:
+            totals.update(api(f"/repos/{full_name}/languages"))
+        except (urllib.error.URLError, urllib.error.HTTPError) as error:
+            print(f"Aviso: linguagens indisponíveis em {full_name}: {error}")
+
+    return totals
+
+
+# ============================================================
+# CLASSIFICAÇÃO DE ATIVIDADE
+# ============================================================
+
+def calculate_rank(stats):
+    """
+    Calcula uma classificação de atividade baseada nos últimos 90 dias.
+
+    Pontuação máxima: 100 pontos.
+    - Commits recentes: até 40 pontos.
+    - Dias ativos: até 40 pontos.
+    - Repositórios ativos: até 20 pontos.
+
+    A classificação mede consistência e atividade no GitHub.
+    Não é uma avaliação absoluta de habilidade ou senioridade.
+    """
+
+    commit_points = min(stats["recent"] / 100, 1) * 40
+    consistency_points = min(stats["active_days"] / 45, 1) * 40
+    project_points = min(stats["active_repositories"] / 5, 1) * 20
+
+    score = round(commit_points + consistency_points + project_points)
+
+    # Limites do ranking: do nível mais alto ao nível inicial.
+    levels = [
+        (90, "SSS", "Elite"),
+        (78, "SS", "Excelente"),
+        (65, "S", "Muito forte"),
+        (52, "A+", "Avançado"),
+        (40, "A", "Consistente"),
+        (20, "B", "Em evolução"),
+        (0, "C", "Iniciante"),
+    ]
+
+    for minimum, label, description in levels:
+        if score >= minimum:
+            return {
+                "score": score,
+                "label": label,
+                "description": description,
+            }
+
+    return {"score": score, "label": "C", "description": "Iniciante"}
+
+
+# ============================================================
+# ELEMENTOS SVG REUTILIZÁVEIS
+# ============================================================
+
+def svg_text(x, y, value, size=16, color=TEXT, weight=400, anchor="start"):
+    """Cria texto SVG escapando caracteres especiais."""
+
     return (
-        f'<text x="{x}" y="{y}" '
-        f'fill="{color}" '
-        f'font-size="{size}" '
-        f'font-weight="{weight}" '
+        f'<text x="{x}" y="{y}" fill="{color}" '
+        f'font-size="{size}" font-weight="{weight}" '
         f'font-family="Inter, Segoe UI, Arial, sans-serif" '
-        f'text-anchor="{anchor}">'
-        f'{escape(str(value))}'
-        f'</text>'
+        f'text-anchor="{anchor}">{escape(str(value))}</text>'
     )
 
 
-def rounded_rect(
-    x,
-    y,
-    width,
-    height,
-    fill=CARD,
-    stroke="none",
-    radius=16
-):
-    """
-    Cria um retângulo com bordas arredondadas.
-    """
+def rounded_rect(x, y, width, height, fill=CARD, stroke="none", radius=16):
+    """Cria um retângulo SVG com cantos arredondados."""
 
     return (
-        f'<rect x="{x}" y="{y}" '
-        f'width="{width}" height="{height}" '
-        f'rx="{radius}" fill="{fill}" '
-        f'stroke="{stroke}" stroke-width="1"/>'
+        f'<rect x="{x}" y="{y}" width="{width}" height="{height}" '
+        f'rx="{radius}" fill="{fill}" stroke="{stroke}" stroke-width="1"/>'
     )
+
+
+def add_stat_card(parts, x, y, label, value, note, value_color=BLUE_LIGHT):
+    """Desenha um card compacto de estatística."""
+
+    parts.append(rounded_rect(x, y, 290, 88, CARD, BORDER, 14))
+    parts.append(svg_text(x + 17, y + 25, label, 11, MUTED, 700))
+    parts.append(svg_text(x + 17, y + 61, value, 27, value_color, 700))
+    parts.append(svg_text(x + 273, y + 61, note, 10, MUTED, 500, "end"))
 
 
 # ============================================================
-# CONSTRUIR O PAINEL DE ESTATÍSTICAS
+# PAINEL DE LINGUAGENS
 # ============================================================
 
-def build_svg(
-    user,
-    repositories,
-    language_totals,
-    recent_commits
-):
-    """
-    Monta o painel completo de Analytics.
+def add_language_panel(parts, language_totals):
+    """Desenha barras proporcionais para as seis linguagens principais."""
 
-    Os números são obtidos diretamente da API.
-    """
+    x, y, width, height = 32, 316, 570, 390
 
-    public_repos = int(
-        user.get("public_repos", len(repositories))
-    )
-
-    followers = int(user.get("followers", 0))
-    following = int(user.get("following", 0))
-
-    stars = sum(
-        int(repo.get("stargazers_count", 0))
-        for repo in repositories
-    )
-
-    forks = sum(
-        int(repo.get("forks_count", 0))
-        for repo in repositories
-    )
+    parts.append(rounded_rect(x, y, width, height, CARD, BORDER, 16))
+    parts.append(svg_text(56, y + 38, "Linguagens mais utilizadas", 19, TEXT, 700))
+    parts.append(svg_text(56, y + 62, "Distribuição por tamanho dos arquivos", 11, MUTED))
 
     total_bytes = sum(language_totals.values())
-
     languages = sorted(
         language_totals.items(),
         key=lambda item: item[1],
         reverse=True
     )[:6]
 
-    width = 960
-    height = 690
-
-    parts = [
-
-        # Estrutura principal
-        (
-            f'<svg xmlns="http://www.w3.org/2000/svg" '
-            f'width="{width}" height="{height}" '
-            f'viewBox="0 0 {width} {height}">'
-        ),
-
-        # Fundo e borda
-        rounded_rect(
-            1, 1,
-            width - 2,
-            height - 2,
-            BG,
-            BORDER,
-            22
-        ),
-
-        # Cabeçalho
-        svg_text(
-            32, 48,
-            USERNAME.upper(),
-            13,
-            BLUE,
-            700
-        ),
-
-        svg_text(
-            32, 82,
-            "GitHub Analytics",
-            29,
-            TEXT,
-            700
-        ),
-
-        svg_text(
-            width - 32,
-            48,
-            "DADOS DO PERFIL",
-            12,
-            MUTED,
-            600,
-            "end"
-        ),
-
-        # Indicador de atualização
-        (
-            f'<circle cx="{width - 42}" '
-            f'cy="76" r="5" fill="#3FB950"/>'
-        ),
-
-        svg_text(
-            width - 56,
-            81,
-            "ATUALIZADO",
-            11,
-            MUTED,
-            600,
-            "end"
-        ),
-    ]
-
-
-    # ========================================================
-    # CARDS SUPERIORES
-    # ========================================================
-
-    cards = [
-
-        ("REPOSITÓRIOS", public_repos, "públicos"),
-
-        ("ESTRELAS", stars, "recebidas"),
-
-        ("SEGUIDORES", followers, "no GitHub"),
-
-        (
-            "COMMITS RECENTES",
-            recent_commits,
-            "eventos públicos visíveis"
-        ),
-    ]
-
-    card_y = 112
-    card_width = 204
-    card_height = 112
-    gap = 16
-
-    for index, (label, value, note) in enumerate(cards):
-
-        x = 32 + index * (card_width + gap)
-
+    if not languages or not total_bytes:
         parts.append(
-            rounded_rect(
-                x,
-                card_y,
-                card_width,
-                card_height,
-                CARD,
-                BORDER,
-                14
-            )
+            svg_text(56, y + 120, "Ainda não há dados de linguagens disponíveis.", 14, MUTED)
         )
+        return
 
+    current_y = y + 112
+
+    for name, amount in languages:
+        percentage = amount / total_bytes * 100
+        color = LANG_COLORS.get(name, BLUE)
+
+        parts.append(svg_text(56, current_y, name, 14, TEXT, 600))
         parts.append(
-            svg_text(
-                x + 17,
-                card_y + 29,
-                label,
-                11,
-                MUTED,
-                700
-            )
+            svg_text(576, current_y, f"{percentage:.1f}%", 13, BLUE_LIGHT, 600, "end")
         )
 
+        # Trilha de fundo e barra proporcional.
+        parts.append(rounded_rect(56, current_y + 14, 520, 10, "#26364E", "none", 5))
+        bar_width = max(2, 520 * percentage / 100)
         parts.append(
-            svg_text(
-                x + 17,
-                card_y + 72,
-                value,
-                32,
-                BLUE_LIGHT,
-                700
-            )
+            rounded_rect(56, current_y + 14, bar_width, 10, color, "none", 5)
         )
 
-        parts.append(
-            svg_text(
-                x + 17,
-                card_y + 94,
-                note,
-                11,
-                MUTED,
-                400
-            )
-        )
+        current_y += 48
 
 
-    # ========================================================
-    # PAINEL DE LINGUAGENS
-    # ========================================================
+# ============================================================
+# RESUMO DO PERFIL
+# ============================================================
 
-    panel_y = 248
+def add_profile_panel(parts, user, repositories, stats):
+    """Desenha informações complementares do perfil."""
 
-    parts.append(
-        rounded_rect(
-            32,
-            panel_y,
-            570,
-            390,
-            CARD,
-            BORDER,
-            16
-        )
-    )
+    x, y, width, height = 622, 316, 306, 390
+    parts.append(rounded_rect(x, y, width, height, CARD, BORDER, 16))
+    parts.append(svg_text(x + 24, y + 38, "Resumo do perfil", 19, TEXT, 700))
 
-    parts.append(
-        svg_text(
-            56,
-            panel_y + 38,
-            "Linguagens mais utilizadas",
-            19,
-            TEXT,
-            700
-        )
-    )
-
-    parts.append(
-        svg_text(
-            56,
-            panel_y + 62,
-            "Distribuição por tamanho dos arquivos",
-            11,
-            MUTED
-        )
-    )
-
-    if languages and total_bytes:
-
-        y = panel_y + 112
-
-        for name, amount in languages:
-
-            percentage = (
-                amount / total_bytes
-            ) * 100
-
-            color = LANG_COLORS.get(
-                name,
-                BLUE
-            )
-
-            # Nome da linguagem
-            parts.append(
-                svg_text(
-                    56,
-                    y,
-                    name,
-                    14,
-                    TEXT,
-                    600
-                )
-            )
-
-            # Porcentagem
-            parts.append(
-                svg_text(
-                    576,
-                    y,
-                    f"{percentage:.1f}%",
-                    13,
-                    BLUE_LIGHT,
-                    600,
-                    "end"
-                )
-            )
-
-            # Fundo da barra
-            parts.append(
-                rounded_rect(
-                    56,
-                    y + 14,
-                    520,
-                    10,
-                    "#26364E",
-                    "none",
-                    5
-                )
-            )
-
-            # Barra proporcional
-            bar_width = max(
-                2,
-                520 * percentage / 100
-            )
-
-            parts.append(
-                rounded_rect(
-                    56,
-                    y + 14,
-                    bar_width,
-                    10,
-                    color,
-                    "none",
-                    5
-                )
-            )
-
-            y += 48
-
-    else:
-
-        parts.append(
-            svg_text(
-                56,
-                panel_y + 120,
-                "Ainda não há dados de linguagens disponíveis.",
-                14,
-                MUTED
-            )
-        )
-
-
-    # ========================================================
-    # RESUMO DO PERFIL
-    # ========================================================
-
-    side_x = 622
-    side_width = 306
-
-    parts.append(
-        rounded_rect(
-            side_x,
-            panel_y,
-            side_width,
-            390,
-            CARD,
-            BORDER,
-            16
-        )
-    )
-
-    parts.append(
-        svg_text(
-            side_x + 24,
-            panel_y + 38,
-            "Resumo do perfil",
-            19,
-            TEXT,
-            700
-        )
-    )
+    public_repos = sum(1 for repo in repositories if repo.get("visibility") == "public")
+    private_repos = sum(1 for repo in repositories if repo.get("visibility") == "private")
+    forks = sum(int(repo.get("forks_count", 0)) for repo in repositories)
 
     details = [
-
-        (
-            "ANO DE CRIAÇÃO",
-            (user.get("created_at") or "----")[:4]
-        ),
-
-        ("SEGUINDO", following),
-
+        ("ANO DE CRIAÇÃO", (user.get("created_at") or "----")[:4]),
+        ("REPOSITÓRIOS PÚBLICOS", public_repos),
+        ("REPOSITÓRIOS PRIVADOS", private_repos),
+        ("DIAS ATIVOS (90 DIAS)", stats["active_days"]),
+        ("PROJETOS ATIVOS (90 DIAS)", stats["active_repositories"]),
         ("FORKS RECEBIDOS", forks),
-
-        (
-            "REPOSITÓRIOS COM ESTRELAS",
-            sum(
-                1 for repo in repositories
-                if repo.get("stargazers_count", 0) > 0
-            )
-        ),
     ]
 
-    y = panel_y + 92
+    current_y = y + 82
 
     for label, value in details:
-
-        parts.append(
-            svg_text(
-                side_x + 24,
-                y,
-                label,
-                10,
-                MUTED,
-                700
-            )
-        )
-
-        parts.append(
-            svg_text(
-                side_x + 24,
-                y + 25,
-                value,
-                20,
-                BLUE_LIGHT,
-                700
-            )
-        )
-
-        y += 70
+        parts.append(svg_text(x + 24, current_y, label, 9, MUTED, 700))
+        parts.append(svg_text(x + 24, current_y + 20, value, 17, BLUE_LIGHT, 700))
+        current_y += 49
 
 
-    # ========================================================
-    # RODAPÉ
-    # ========================================================
+# ============================================================
+# MONTAGEM DO SVG COMPLETO
+# ============================================================
 
+def build_svg(user, repositories, language_totals, stats, rank):
+    """Monta o painel final mantendo a identidade visual original."""
+
+    public_repos = sum(1 for repo in repositories if repo.get("visibility") == "public")
+    private_repos = sum(1 for repo in repositories if repo.get("visibility") == "private")
+    stars = sum(int(repo.get("stargazers_count", 0)) for repo in repositories)
+
+    width, height = 960, 760
+
+    parts = [
+        (
+            f'<svg xmlns="http://www.w3.org/2000/svg" '
+            f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
+        ),
+        rounded_rect(1, 1, width - 2, height - 2, BG, BORDER, 22),
+
+        # Cabeçalho.
+        svg_text(32, 45, USERNAME.upper(), 13, BLUE, 700),
+        svg_text(32, 79, "GitHub Analytics 2.0", 29, TEXT, 700),
+        svg_text(width - 32, 45, "PAINEL DE DESEMPENHO", 12, MUTED, 600, "end"),
+        f'<circle cx="{width - 42}" cy="76" r="5" fill="{GREEN}"/>',
+        svg_text(width - 56, 81, "DADOS ATUALIZADOS", 11, MUTED, 600, "end"),
+    ]
+
+    # Seis indicadores principais em duas linhas.
+    cards = [
+        ("REPOSITÓRIOS", len(repositories), f"{public_repos} públicos · {private_repos} privados", BLUE_LIGHT),
+        ("ESTRELAS", stars, "recebidas", BLUE_LIGHT),
+        ("COMMITS TOTAIS", stats["total"], "histórico consultado", BLUE_LIGHT),
+        ("COMMITS RECENTES", stats["recent"], "últimos 90 dias", BLUE_LIGHT),
+        ("DIAS ATIVOS", stats["active_days"], "últimos 90 dias", BLUE_LIGHT),
+        ("CLASSIFICAÇÃO", rank["label"], f'{rank["score"]}/100 pontos', "#F1C40F"),
+    ]
+
+    positions = [
+        (32, 104), (335, 104), (638, 104),
+        (32, 204), (335, 204), (638, 204),
+    ]
+
+    for card, (x, y) in zip(cards, positions):
+        label, value, note, color = card
+        add_stat_card(parts, x, y, label, value, note, color)
+
+    add_language_panel(parts, language_totals)
+    add_profile_panel(parts, user, repositories, stats)
+
+    # Rodapé.
+    parts.append(rounded_rect(32, 730, 896, 1, BORDER, "none", 0))
     parts.append(
-        rounded_rect(
-            32,
-            658,
-            896,
-            1,
-            BORDER,
-            "none",
-            0
-        )
+        svg_text(32, 749, "JOAOMENDES21 · BUILDING THE FUTURE", 10, MUTED, 600)
     )
 
-    parts.append(
-        svg_text(
-            32,
-            677,
-            "JOAOMENDES21 · BUILDING THE FUTURE",
-            10,
-            MUTED,
-            600
-        )
-    )
-
-    generated = datetime.now(
-        timezone.utc
-    ).strftime("%Y-%m-%d %H:%M UTC")
-
-    parts.append(
-        svg_text(
-            928,
-            677,
-            f"Gerado em {generated}",
-            10,
-            MUTED,
-            400,
-            "end"
-        )
-    )
-
+    generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    parts.append(svg_text(928, 749, f"Gerado em {generated}", 10, MUTED, 400, "end"))
     parts.append("</svg>")
 
     return "\n".join(parts)
@@ -637,106 +494,44 @@ def build_svg(
 # ============================================================
 
 def main():
+    """Coordena a coleta, os cálculos e a geração do arquivo SVG."""
 
-    print("Iniciando GitHub Analytics...")
+    print("Iniciando GitHub Analytics 2.0...")
 
-    # Buscar dados do perfil
-    user = api(
-        f"/users/{USERNAME}"
-    )
-
-    # Buscar repositórios
-    repositories = get_repositories()
-
-    # Acumular linguagens
-    language_totals = Counter()
-
-    for repo in repositories:
-
-        # Ignorar repositórios derivados
-        if repo.get("fork"):
-            continue
-
-        try:
-
-            languages = api(
-                f"/repos/{repo['full_name']}/languages"
-            )
-
-            language_totals.update(
-                languages
-            )
-
-        except (
-            urllib.error.URLError,
-            urllib.error.HTTPError
-        ):
-
-            print(
-                f"Não foi possível consultar: {repo['name']}"
-            )
-
-
-    # ========================================================
-    # COMMITS RECENTES
-    # ========================================================
-
-    recent_commits = 0
-
-    try:
-
-        events = api(
-            f"/users/{USERNAME}/events/public?per_page=100"
-        )
-
-        for event in events:
-
-            if event.get("type") == "PushEvent":
-
-                recent_commits += len(
-                    event.get(
-                        "payload",
-                        {}
-                    ).get(
-                        "commits",
-                        []
-                    )
-                )
-
-    except (
-        urllib.error.URLError,
-        urllib.error.HTTPError
-    ):
-
+    if not TOKEN:
         print(
-            "Não foi possível consultar os eventos públicos."
+            "ATENÇÃO: GITHUB_TOKEN não definido. "
+            "Somente repositórios públicos serão consultados."
         )
 
+    # 1. Informações básicas do perfil.
+    user = api(f"/users/{USERNAME}")
 
-    # ========================================================
-    # GERAR SVG
-    # ========================================================
+    # 2. Repositórios próprios que o token consegue acessar.
+    repositories = get_repositories()
+    print(f"Repositórios encontrados: {len(repositories)}")
 
-    OUTPUT.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    svg = build_svg(
-        user,
-        repositories,
-        language_totals,
-        recent_commits
-    )
-
-    OUTPUT.write_text(
-        svg,
-        encoding="utf-8"
-    )
-
+    # 3. Histórico de commits e atividade recente.
+    stats = get_commit_statistics(repositories)
     print(
-        f"Analytics gerado com sucesso: {OUTPUT}"
+        f'Commits: {stats["total"]} no total; '
+        f'{stats["recent"]} nos últimos {ACTIVITY_DAYS} dias.'
     )
+
+    # 4. Distribuição das linguagens.
+    language_totals = get_language_totals(repositories)
+
+    # 5. Classificação de atividade.
+    rank = calculate_rank(stats)
+    print(f'Classificação: {rank["label"]} ({rank["score"]}/100)')
+
+    # 6. Gera e salva o SVG usado pelo README.
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+
+    svg = build_svg(user, repositories, language_totals, stats, rank)
+    OUTPUT.write_text(svg, encoding="utf-8")
+
+    print(f"Analytics gerado com sucesso: {OUTPUT}")
 
 
 if __name__ == "__main__":
