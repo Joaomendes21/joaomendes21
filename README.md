@@ -4,18 +4,16 @@
 
 ### 💻 Desenvolvedor Full Stack | Tecnologia & Design
 
-**Construindo soluções, explorando ideias e evoluindo através da tecnologia.**
-
-<br/>
+Construindo soluções, explorando ideias e evoluindo através da tecnologia.
 
 <a href="https://www.linkedin.com/in/jo%C3%A3o-vitor-mendes-684a031a4/">
-  <img src="https://img.shields.io/badge/LinkedIn-Conectar-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" />
+  <img src="https://img.shields.io/badge/LinkedIn-Conectar-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" />
 </a>
 <a href="https://www.instagram.com/joaozinhomendes_/">
-  <img src="https://img.shields.io/badge/Instagram-Seguir-E4405F?style=for-the-badge&logo=instagram&logoColor=white" />
+  <img src="https://img.shields.io/badge/Instagram-Seguir-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram" />
 </a>
 <a href="mailto:mjoao4941@gmail.com">
-  <img src="https://img.shields.io/badge/Gmail-Contato-EA4335?style=for-the-badge&logo=gmail&logoColor=white" />
+  <img src="https://img.shields.io/badge/Gmail-Contato-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Gmail" />
 </a>
 
 </div>
@@ -24,13 +22,9 @@
 
 ## 👨‍💻 Sobre mim
 
-Olá! Sou estudante de **Análise e Desenvolvimento de Sistemas na Unicesumar**, apaixonado por tecnologia, desenvolvimento de software e design.
+Sou estudante de **Análise e Desenvolvimento de Sistemas na Unicesumar**, interessado em desenvolvimento de software, tecnologia e design.
 
-Gosto de transformar ideias em aplicações úteis, com atenção à experiência do usuário, organização do código e qualidade das soluções desenvolvidas.
-
-Tenho interesse em explorar diferentes áreas da programação, especialmente Front-End, Back-End e UI/UX Design. Busco constantemente novos conhecimentos para evoluir profissionalmente e desenvolver projetos cada vez melhores.
-
-**Um pouco sobre minha jornada:**
+Gosto de transformar ideias em aplicações úteis, com atenção à experiência de quem utiliza o sistema, à organização do código e à qualidade das soluções. Tenho explorado o desenvolvimento Front-End e Back-End e busco evoluir continuamente por meio de estudos e projetos práticos.
 
 - 🎓 Análise e Desenvolvimento de Sistemas — Unicesumar.
 - 💻 Desenvolvimento de aplicações e sistemas.
@@ -40,19 +34,11 @@ Tenho interesse em explorar diferentes áreas da programação, especialmente Fr
 
 ---
 
-## 🛠️ Tecnologias & Ferramentas
+## 🛠️ Tecnologias & ferramentas
 
 <div align="center">
 
-### Linguagens e desenvolvimento
-
-<img src="https://skillicons.dev/icons?i=html,css,js,ts,react,python,bootstrap" />
-
-<br/><br/>
-
-### Ferramentas e ambiente
-
-<img src="https://skillicons.dev/icons?i=git,github,vscode" />
+<img src="https://skillicons.dev/icons?i=html,css,js,ts,react,python,bootstrap,git,github,vscode&perline=5" alt="Tecnologias e ferramentas" />
 
 </div>
 
@@ -62,13 +48,11 @@ Tenho interesse em explorar diferentes áreas da programação, especialmente Fr
 
 <div align="center">
 
-<img src="./images/userstats.svg" width="100%" alt="Estatísticas do GitHub de João Mendes" />
+<img src="./images/github-analytics.svg" width="100%" alt="Painel personalizado de estatísticas do GitHub" />
+
+<sub>Painel gerado automaticamente pelo GitHub Actions.</sub>
 
 </div>
-
-<p align="center">
-  <sub>Estatísticas geradas e atualizadas automaticamente pelo GitHub Actions.</sub>
-</p>
 
 ---
 
@@ -76,23 +60,15 @@ Tenho interesse em explorar diferentes áreas da programação, especialmente Fr
 
 <div align="center">
 
-<a href="https://www.linkedin.com/in/jo%C3%A3o-vitor-mendes-684a031a4/">
-  <img src="https://img.shields.io/badge/LinkedIn-João_Mendes-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" />
-</a>
-
-<a href="https://www.instagram.com/joaozinhomendes_/">
-  <img src="https://img.shields.io/badge/Instagram-joaozinhomendes_-E4405F?style=for-the-badge&logo=instagram&logoColor=white" />
-</a>
-
-<a href="mailto:mjoao4941@gmail.com">
-  <img src="https://img.shields.io/badge/Email-Entre_em_contato-EA4335?style=for-the-badge&logo=gmail&logoColor=white" />
-</a>
+<a href="https://www.linkedin.com/in/jo%C3%A3o-vitor-mendes-684a031a4/">LinkedIn</a>
+&nbsp; · &nbsp;
+<a href="https://www.instagram.com/joaozinhomendes_/">Instagram</a>
+&nbsp; · &nbsp;
+<a href="mailto:mjoao4941@gmail.com">E-mail</a>
 
 <br/><br/>
 
 **"Grandes soluções começam com boas ideias e vontade de aprender."**
-
-<br/>
 
 ⭐ Obrigado pela visita!
 
