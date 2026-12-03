@@ -38,9 +38,23 @@ Gosto de transformar ideias em aplicações úteis, com atenção à experiênci
 
 <div align="center">
 
-<img src="https://skillicons.dev/icons?i=html,css,js,ts,react,python,bootstrap,git,github,vscode&perline=5" alt="Tecnologias e ferramentas" />
+### Desenvolvimento
+
+<img src="https://skillicons.dev/icons?i=html,css,js,ts,python,react,expo,bootstrap&perline=4" alt="HTML, CSS, JavaScript, TypeScript, Python, React, Expo e Bootstrap" />
+
+### Banco de dados e integração
+
+<img src="https://skillicons.dev/icons?i=supabase,sqlite&perline=4" alt="Supabase e SQLite" />
+
+### Ferramentas
+
+<img src="https://skillicons.dev/icons?i=git,github,vscode&perline=4" alt="Git, GitHub e Visual Studio Code" />
 
 </div>
+
+**Também estudo e aplico conceitos de:** SQL, desenvolvimento mobile com React Native e Expo Router, integração com APIs, leitura de QR Code e NFC.
+
+<sub>As tecnologias representam ferramentas com as quais já tive contato em estudos e projetos práticos; nem todas indicam experiência profissional ou domínio avançado.</sub>
 
 ---
 
