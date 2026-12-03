@@ -4,7 +4,6 @@ name: Atualizar GitHub Analytics
 on:
   schedule:
     - cron: "0 6 * * *"
-
   workflow_dispatch:
 
 permissions:
@@ -18,28 +17,27 @@ jobs:
       - name: Baixar repositório
         uses: actions/checkout@v6
 
-      - name: Gerar estatísticas Premium
+      - name: Gerar Analytics Premium Blue
         uses: cicirello/user-statistician@v1
         with:
           image-file: images/userstats.svg
 
           include-title: true
-          custom-title: "João Mendes | GitHub Analytics"
+          custom-title: "JOÃO MENDES | GITHUB ANALYTICS"
           small-title: false
 
-          colors: dark-dimmed
-          border-radius: 12
+          colors: "#0D1117 #1F6FEB #58A6FF #79C0FF #C9D1D9"
+
+          border-radius: 16
           show-border: true
           image-width: 900
           top-icon: none
 
           locale: pt
           max-languages: 6
-          animated-language-chart: true
-          language-animation-speed: 10
+          animated-language-chart: false
 
           featured-repository: StockTag
-          hide-keys: mostStarred, mostForked
 
           category-order: general, repositories, contributions, languages
 
