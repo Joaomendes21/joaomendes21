@@ -4,45 +4,42 @@ name: Atualizar GitHub Analytics
 on:
   schedule:
     - cron: "0 6 * * *"
+
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  generate-stats:
+  generate-analytics:
     runs-on: ubuntu-latest
 
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
-      - name: Gerar Analytics Premium Blue
-        uses: cicirello/user-statistician@v1
+      - name: Configurar Python
+        uses: actions/setup-python@v5
         with:
-          image-file: images/userstats.svg
+          python-version: "3.12"
 
-          include-title: true
-          custom-title: "JOÃO MENDES | GITHUB ANALYTICS"
-          small-title: false
-
-          colors: "#0D1117 #1F6FEB #58A6FF #79C0FF #C9D1D9"
-
-          border-radius: 16
-          show-border: true
-          image-width: 900
-          top-icon: none
-
-          locale: pt
-          max-languages: 6
-          animated-language-chart: false
-
-          featured-repository: StockTag
-
-          category-order: general, repositories, contributions, languages
-
-          commit-and-push: true
-          commit-message: "Atualizar GitHub Analytics"
-
+      - name: Gerar painel personalizado
+        run: python scripts/generate_analytics.py
         env:
+          GITHUB_USERNAME: joaomendes21
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Salvar painel no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add images/github-analytics.svg
+
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração nas estatísticas."
+            exit 0
+          fi
+
+          git commit -m "Atualizar GitHub Analytics"
+          git push
