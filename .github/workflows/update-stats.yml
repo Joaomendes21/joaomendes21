@@ -1,10 +1,11 @@
-
 name: Atualizar GitHub Analytics
 
 on:
   schedule:
+    # Executa diariamente às 06:00 UTC (03:00 no horário de Brasília).
     - cron: "0 6 * * *"
 
+  # Permite executar manualmente pela aba Actions.
   workflow_dispatch:
 
 permissions:
@@ -27,12 +28,14 @@ jobs:
         run: python scripts/generate_analytics.py
         env:
           GITHUB_USERNAME: joaomendes21
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Configure GH_STATS_TOKEN nos Secrets do repositório.
+          # O GITHUB_TOKEN padrão fica como alternativa para dados públicos.
+          GITHUB_TOKEN: ${{ secrets.GH_STATS_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Salvar painel no repositório
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+users.noreply.github.com"
 
           git add images/github-analytics.svg
 
