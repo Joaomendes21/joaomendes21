@@ -18,16 +18,33 @@ jobs:
       - name: Baixar repositório
         uses: actions/checkout@v6
 
-      - name: Gerar estatísticas
+      - name: Gerar estatísticas Premium
         uses: cicirello/user-statistician@v1
         with:
           image-file: images/userstats.svg
+
           include-title: true
           custom-title: "João Mendes | GitHub Analytics"
-          colors: dark
+          small-title: false
+
+          colors: dark-dimmed
+          border-radius: 12
+          show-border: true
+          image-width: 900
+          top-icon: none
+
           locale: pt
-          max-languages: 10
+          max-languages: 6
+          animated-language-chart: true
+          language-animation-speed: 10
+
+          featured-repository: StockTag
+          hide-keys: mostStarred, mostForked
+
+          category-order: general, repositories, contributions, languages
+
           commit-and-push: true
           commit-message: "Atualizar GitHub Analytics"
+
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
