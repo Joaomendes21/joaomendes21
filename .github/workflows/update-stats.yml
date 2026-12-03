@@ -1,0 +1,33 @@
+
+name: Atualizar GitHub Analytics
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-stats:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v6
+
+      - name: Gerar estatísticas
+        uses: cicirello/user-statistician@v1
+        with:
+          image-file: images/userstats.svg
+          include-title: true
+          custom-title: "João Mendes | GitHub Analytics"
+          colors: dark
+          locale: pt
+          max-languages: 10
+          commit-and-push: true
+          commit-message: "Atualizar GitHub Analytics"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
